@@ -7,7 +7,9 @@ describe RODF::Tab do
       p.tab
       p << "test"
     }
-    output.should have_tag("//text:p/*", count: 3)
-    output.should have_tag("//text:tab")
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag("p > tab", count: 1)
+    expect(doc_xml).to have_tag("tab")
   end
 end

@@ -17,13 +17,13 @@ describe "file storage" do
   it "should store files on disk" do
     RODF::Text.file(@tempfilename) {}
 
-    File.exist?(@tempfilename).should be true
+    expect(File.exist?(@tempfilename)).to be true
   end
 
   it "should work with Encoding.default_internal" do
     Encoding.default_internal = "UTF-8"
 
     RODF::Text.file(@tempfilename) {}
-    File.exist?(@tempfilename).should be true
+    expect(File.exist?(@tempfilename)).to be true
   end
 end

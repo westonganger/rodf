@@ -3,19 +3,18 @@ require_relative 'spec_helper'
 describe RODF::Hyperlink do
   it "should receive content text in first argument" do
     output = RODF::Hyperlink.new('link somewhere', href: 'http://www.example.org/').xml
-    output.should have_tag('//text:a')
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('a')
 
-    link = Hpricot(output).at('text:a')
-    link.innerHTML.should == 'link somewhere'
-    link['xlink:href'].should == 'http://www.example.org/'
+    link = doc.at('a')
+    expect(link.inner_html).to eq('link somewhere')
+    expect(link['href']).to eq('http://www.example.org/')
   end
 
   it "should accept ref both in second argument as in argument hash" do
-    Hpricot(RODF::Hyperlink.new('link somewhere', href: 'http://www.example.org/').xml).
-      at('text:a')['xlink:href'].should == 'http://www.example.org/'
+    expect(parse_xml(RODF::Hyperlink.new('link somewhere', href: 'http://www.example.org/').xml).at('a')['href']).to eq('http://www.example.org/')
 
-    Hpricot(RODF::Hyperlink.new('link somewhere', 'http://www.example.org/').xml).
-      at('text:a')['xlink:href'].should == 'http://www.example.org/'
+    expect(parse_xml(RODF::Hyperlink.new('link somewhere', 'http://www.example.org/').xml).at('a')['href']).to eq('http://www.example.org/')
   end
 
   it "should allow nested span elements" do
@@ -23,12 +22,13 @@ describe RODF::Hyperlink do
       link.strong 'important link'
     end
 
-    output.should have_tag('//text:a/*', count: 1)
-    tree = Hpricot(output)
-    tree.at('//text:a')['xlink:href'].should == 'http://www.example.com/'
-    span = tree.at('//text:span')
-    span['text:style-name'].should == 'strong'
-    span.innerHTML.should == 'important link'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('a > *', count: 1)
+    tree = doc
+    expect(tree.at('//a')['href']).to eq('http://www.example.com/')
+    span = tree.at('//span')
+    expect(span['style-name']).to eq('strong')
+    expect(span.inner_html).to eq('important link')
   end
 
   it "should accept parameterless blocks" do
@@ -36,7 +36,9 @@ describe RODF::Hyperlink do
       strong 'important link'
     end
 
-    output.should have_tag('//text:a/*')
-    output.should have_tag('//text:span/*')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('a > *')
+    expect(doc_xml).to have_tag('span', text: 'important link')
   end
 end

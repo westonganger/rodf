@@ -3,37 +3,38 @@ require_relative 'spec_helper'
 describe RODF::StyleSection do
   it "should allow style attribute" do
     output = RODF::StyleSection.new(:year, style: 'long').xml
-    output.should have_tag('number:year')
-    Hpricot(output).at('number:year')['number:style'].should == 'long'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('year')
+    expect(doc.at('year')['style']).to eq('long')
   end
 
   it "should allow decimal-places attribute" do
     output = RODF::StyleSection.new(:number, decimal_places: '2').xml
-    output.should have_tag('number:number')
-    Hpricot(output).at('number:number')['number:decimal-places'].should == '2'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('number')
+    expect(doc.at('number')['decimal-places']).to eq('2')
   end
 
   it "should allow min-integer-digits attribute" do
     output = RODF::StyleSection.new(:number, min_integer_digits: '1').xml
-    output.should have_tag('number:number')
-    Hpricot(output).at('number:number')['number:min-integer-digits'].should == '1'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('number')
+    expect(doc.at('number')['min-integer-digits']).to eq('1')
   end
 
   it "should allow grouping flag" do
     output = RODF::StyleSection.new(:number, grouping: true).xml
-    Hpricot(output).at('number:number')['number:grouping'].should == 'true'
+    expect(parse_xml(output).at('number')['grouping']).to eq('true')
   end
 
   it "should allow textual flag" do
     output = RODF::StyleSection.new(:month, textual: true).xml
-    Hpricot(output).at('number:month')['number:textual'].should == 'true'
+    expect(parse_xml(output).at('month')['textual']).to eq('true')
   end
 
   it "should allow text to be inserted" do
-    Hpricot(RODF::StyleSection.new(:text, 'content').xml).
-      at('number:text').innerHTML.should == 'content'
+    expect(parse_xml(RODF::StyleSection.new(:text, 'content').xml).at('text').inner_html).to eq('content')
 
-    Hpricot(RODF::StyleSection.new(:day).xml).
-      at('number:day').innerHTML.should == ''
+    expect(parse_xml(RODF::StyleSection.new(:day).xml).at('day').inner_html).to eq('')
   end
 end

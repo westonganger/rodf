@@ -3,38 +3,42 @@ require_relative 'spec_helper'
 describe RODF::SpreadSheet do
   it "should have the expected structure" do
     output = RODF::SpreadSheet.create {|s| }
-    output.should have_tag('//office:document-content/*')
-    output.should have_tag('//office:body/*')
-    output.should have_tag('//office:spreadsheet')
+    parsed_doc = parse_xml(output)
+    doc_xml = parsed_doc.to_xml
+    expect(doc_xml).to have_tag('document-content > *')
+    expect(doc_xml).to have_tag('body > *')
+    expect(doc_xml).to have_tag('spreadsheet')
   end
 
   it "should be empty if no tables were added" do
     output = RODF::SpreadSheet.create {|s| }
-    output.should_not have_tag('//office:spreadsheet/*')
+    expect(parse_xml(output).to_xml).not_to have_tag('spreadsheet > *')
   end
 
   it "should include tables when asked to" do
     output = RODF::SpreadSheet.create { |s|
       s.table 'Example'
     }
-    output.should have_tag('//office:spreadsheet/*', count: 1)
-    output.should have_tag('//table:table', count: 1)
-    Hpricot(output).at('//table:table')['table:name'].should == 'Example'
+    expect(parse_xml(output).to_xml).to have_tag('spreadsheet > *', count: 1)
+    expect(parse_xml(output).to_xml).to have_tag('table', count: 1)
+    expect(parse_xml(output).at('//table')['name']).to eq('Example')
 
     output = RODF::SpreadSheet.create { |s|
       s.table 'First table'
       s.table 'Second table'
     }
-    output.should have_tag('//office:spreadsheet/*', count: 2)
+    expect(parse_xml(output).to_xml).to have_tag('spreadsheet > *', count: 2)
   end
 
   it "should allow tables without name" do
     output = RODF::SpreadSheet.create { |s|
       s.table
     }
-    output.should have_tag('//office:spreadsheet/*', count: 1)
-    output.should have_tag('//table:table', count: 1)
-    Hpricot(output).at('//table:table')['table:name'].should be_empty
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('spreadsheet > *', count: 1)
+    expect(doc_xml).to have_tag('table', count: 1)
+    expect(doc.at('//table')['name']).to be_empty
   end
 
   it "should allow rows to be added inside tables" do
@@ -44,28 +48,34 @@ describe RODF::SpreadSheet do
       end
     end
 
-    output.should have_tag('//table:table/*')
-    output.should have_tag('//table:table-row')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('table > *')
+    expect(doc_xml).to have_tag('table-row')
   end
 
   it "should allow styles to be added" do
-    RODF::SpreadSheet.create.should_not have_tag('//office:automatic-styles')
+    expect(parse_xml(RODF::SpreadSheet.create).to_xml).not_to have_tag('automatic-styles')
     output = RODF::SpreadSheet.create do |s|
       s.style 'even-row-cell', family: :cell
     end
 
-    output.should have_tag('//office:automatic-styles/*', count: 1)
-    output.should have_tag('//style:style')
-    Hpricot(output).at('//style:style')['style:name'].should == 'even-row-cell'
-    Hpricot(output).at('//style:style')['style:family'].should == 'table-cell'
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('automatic-styles > *', count: 1)
+    expect(doc_xml).to have_tag('style')
+    expect(doc.at('//style')['name']).to eq('even-row-cell')
+    expect(doc.at('//style')['family']).to eq('table-cell')
   end
 
   it "should have data styles" do
     output = RODF::SpreadSheet.create do |ss|
       ss.data_style 'year-to-day-long', :date
     end
-    output.should have_tag('//office:automatic-styles/*', count: 1)
-    output.should have_tag('//number:date-style')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('automatic-styles > *', count: 1)
+    expect(doc_xml).to have_tag('date-style')
   end
 
   it "should allow conditional styles to be added" do
@@ -77,8 +87,9 @@ describe RODF::SpreadSheet do
       end
     end
 
-    output.should have_tag('//style:map')
-    Hpricot(output).at('//style:map')['style:apply-style-name'].should == 'red-cell'
+    doc = parse_xml(output)
+    expect(doc.at('map')).not_to be_nil
+    expect(doc.at('//map')['apply-style-name']).to eq('red-cell')
   end
 
   it "should allow office styles to be added" do
@@ -87,9 +98,10 @@ describe RODF::SpreadSheet do
 
     output = spread.office_styles_xml
 
-    output.should have_tag('//style:style')
-    Hpricot(output).at('//style:style')['style:name'].should == 'red-cell'
-    spread.xml.should_not have_tag('//style:style')
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('style')
+    expect(doc.at('//style')['name']).to eq('red-cell')
+    expect(parse_xml(spread.xml).to_xml).not_to have_tag('style')
   end
 
   it "should support mixed office and conditional styles to be added" do
@@ -102,12 +114,12 @@ describe RODF::SpreadSheet do
     end
 
     output = spread.styles_xml
-    output.should have_tag('//style:map')
-    Hpricot(output).at('//style:map')['style:apply-style-name'].should == 'red-cell'
+    expect(parse_xml(output).at('map')).not_to be_nil
+    expect(parse_xml(output).at('//map')['apply-style-name']).to eq('red-cell')
 
     output = spread.office_styles_xml
-    output.should have_tag('//style:style')
-    Hpricot(output).at('//style:style')['style:name'].should == 'red-cell'
+    expect(parse_xml(output).to_xml).to have_tag('style')
+    expect(parse_xml(output).at('//style')['name']).to eq('red-cell')
   end
 
   it "should allow setting columns and widths in batch using `set_column_widths`" do
@@ -124,16 +136,17 @@ describe RODF::SpreadSheet do
         )
       end
 
-      table.xml.should have_tag('table:table-column')
+      doc = parse_xml(table.xml)
+      expect(doc.to_xml).to have_tag('table-column')
 
-      column = Hpricot(table.xml).search('table:table-column')[0]
-      column['table:style-name'].should == ('col-width-0')
+      column = doc.search('table-column')[0]
+      expect(column['style-name']).to eq(('col-width-0'))
 
-      column = Hpricot(table.xml).search('table:table-column')[1]
-      column['table:style-name'].should == ('col-width-1')
+      column = doc.search('table-column')[1]
+      expect(column['style-name']).to eq(('col-width-1'))
 
-      column = Hpricot(table.xml).search('table:table-column')[2]
-      column['table:style-name'].should == ('col-width-2')
+      column = doc.search('table-column')[2]
+      expect(column['style-name']).to eq(('col-width-2'))
     end
   end
 

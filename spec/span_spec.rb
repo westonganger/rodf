@@ -2,15 +2,16 @@ require_relative 'spec_helper'
 
 describe RODF::Span do
   it "should print non-styled spans in pure text" do
-    RODF::Span.new('no style').xml.should == 'no style'
+    expect(RODF::Span.new('no style').xml).to eq('no style')
   end
 
   it "should wrap styled output in span tags" do
     output = RODF::Span.new(:italics, 'styled text').xml
-    output.should have_tag('text:span')
-    span = Hpricot(output).at('text:span')
-    span['text:style-name'].should == 'italics'
-    span.innerHTML.should == 'styled text'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('span')
+    span = doc.at('span')
+    expect(span['style-name']).to eq('italics')
+    expect(span.inner_html).to eq('styled text')
   end
 
   it "should allow nesting" do
@@ -18,9 +19,9 @@ describe RODF::Span do
       s.italics 'highlighted text'
     end
 
-    output.should have_tag('//text:span/*', count: 2)
-    Hpricot(output).search('//text:span')[1].
-      innerHTML.should == 'highlighted text'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('span > span', count: 1)
+    expect(doc.search('//span')[1].inner_html).to eq('highlighted text')
   end
 
   it "should allow links" do
@@ -30,18 +31,19 @@ describe RODF::Span do
       s.a 'back again', 'http://www.example.com/'
     end
 
-    output.should have_tag('//text:a', count: 2)
-    elem = Hpricot(output)
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('a', count: 2)
+    elem = doc
 
-    links = elem.search('//text:a')
-    links.first.innerHTML.should == 'there'
-    links.last.innerHTML.should == 'back again'
+    links = elem.search('//a')
+    expect(links.first.inner_html).to eq('there')
+    expect(links.last.inner_html).to eq('back again')
 
-    elem.at('//text:span').children[1].to_plain_text.should == " and "
+    expect(elem.at('//span').children[1].text).to eq(" and ")
   end
 
   it "should escape entities" do
-    RODF::Span.create('Fish & Chips').should == 'Fish &amp; Chips'
+    expect(RODF::Span.create('Fish & Chips')).to eq('Fish &amp; Chips')
   end
 
   it "should allow passing the :style argument" do
@@ -50,12 +52,13 @@ describe RODF::Span do
 
     output = RODF::Span.new(str, style: style).xml
 
-    output.should have_tag('text:span')
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('span')
 
-    span = Hpricot(output).at('text:span')
+    span = doc.at('span')
 
-    span['text:style-name'].should == style
+    expect(span['style-name']).to eq(style)
 
-    span.innerHTML.should == str
+    expect(span.inner_html).to eq(str)
   end
 end

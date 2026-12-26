@@ -23,6 +23,6 @@ Gem::Specification.new do |s|
   s.add_development_dependency 'rake'
   s.add_development_dependency 'bundler'
   s.add_development_dependency 'rspec', '>= 3.0'
-  s.add_development_dependency 'hpricot', '>= 0.8.6'
-  s.add_development_dependency 'rspec_hpricot_matchers', '>= 1.0'
+  s.add_development_dependency 'nokogiri'
+  s.add_development_dependency 'rspec-html-matchers'
 end
