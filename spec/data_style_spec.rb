@@ -8,12 +8,14 @@ describe RODF::DataStyle do
       s.section :day
     end
 
-    output.should have_tag('number:date-style')
-    output.should have_tag('number:year')
-    output.should have_tag('number:month')
-    output.should have_tag('number:day')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('date-style')
+    expect(doc_xml).to have_tag('year')
+    expect(doc_xml).to have_tag('month')
+    expect(doc_xml).to have_tag('day')
 
-    Hpricot(output).at('number:date-style')['style:name'].should == 'year-to-day'
+    expect(doc.at('date-style')['name']).to eq('year-to-day')
   end
 
   it "should allow short section names" do
@@ -23,9 +25,11 @@ describe RODF::DataStyle do
       number.day
     end
 
-    output.should have_tag('number:year')
-    output.should have_tag('number:month')
-    output.should have_tag('number:day')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('year')
+    expect(doc_xml).to have_tag('month')
+    expect(doc_xml).to have_tag('day')
   end
 
   it "should accept parameterless blocks" do
@@ -35,7 +39,9 @@ describe RODF::DataStyle do
       section :day
     end
 
-    output.should have_tag('number:date-style')
-    output.should have_tag('number:year')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('date-style')
+    expect(doc_xml).to have_tag('year')
   end
 end

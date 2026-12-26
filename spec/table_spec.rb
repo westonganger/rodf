@@ -3,28 +3,29 @@ require_relative 'spec_helper'
 describe RODF::Table do
   it "should allow rows to be added" do
     output = RODF::Table.create('Example') {|t| }
-    output.should have_tag('//table:table')
-    output.should_not have_tag('//table:table/*')
+    expect(parse_xml(output).to_xml).to have_tag('table')
+    expect(parse_xml(output).to_xml).not_to have_tag('table > *')
 
     output = RODF::Table.create('MyTable') {|t| t.row }
-    output.should have_tag('//table:table/*', count: 1)
-    output.should have_tag('//table:table-row')
+    expect(parse_xml(output).to_xml).to have_tag('table > *', count: 1)
+    expect(parse_xml(output).to_xml).to have_tag('table-row')
 
     output = RODF::Table.create('MyTable') {|t|
       t.row
       t.row
     }
-    output.should have_tag('//table:table/*', count: 2)
-    output.should have_tag('//table:table-row')
+    expect(parse_xml(output).to_xml).to have_tag('table > *', count: 2)
+    expect(parse_xml(output).to_xml).to have_tag('table-row')
   end
 
   it "should provide row numbers" do
     output = RODF::Table.create('Row letter table') {|t|
       t.row {|row| row.cell(row.number)}
     }
-    output.should have_tag('table:table-cell')
-    Hpricot(output).at('table:table-cell')['office:value-type'].should == 'float'
-    Hpricot(output).at('table:table-cell')['office:value'].should == '1'
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('table-cell')
+    expect(doc.at('table-cell')['value-type']).to eq('float')
+    expect(doc.at('table-cell')['value']).to eq('1')
   end
 
   it "should allow column style specifications" do
@@ -32,9 +33,10 @@ describe RODF::Table do
       t.column style: 'wide'
     end
 
-    xml.should have_tag('table:table-column')
-    column = Hpricot(xml).at('table:table-column')
-    column['table:style-name'].should == 'wide'
+    doc = parse_xml(xml)
+    expect(doc.to_xml).to have_tag('table-column')
+    column = doc.at('table-column')
+    expect(column['style-name']).to eq('wide')
   end
 
   it "should accept parameterless block" do
@@ -46,8 +48,10 @@ describe RODF::Table do
       inner = self
     }
     expect(inner).to be_an_instance_of RODF::Table
-    output.should have_tag('//table:table/*', count: 2)
-    output.should have_tag('//table:table-row')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('table > *', count: 2)
+    expect(doc_xml).to have_tag('table-row')
   end
 
   it "should has `add_rows` method" do
@@ -56,49 +60,51 @@ describe RODF::Table do
       add_rows [[{ value: 7, type: :string }, 8, 9], [10, 11, 12]]
       add_rows [[13, { value: 14, type: :string }, 15], [16, 17, 18]]
     }
-    output.should have_tag('//table:table/*', count: 6)
-    output.should have_tag('//table:table-row')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('table > *', count: 6)
+    expect(doc_xml).to have_tag('table-row')
 
-    rows = Hpricot(output).search('table:table-row')
+    rows = doc.search('table-row')
 
-    cells0 = rows[0].search('table:table-cell')
+    cells0 = rows[0].search('table-cell')
 
-    cells0[0]['office:value-type'].should eq 'string'
-    cells0[0].at('text:p').innerHTML.should eq '1'
+    expect(cells0[0]['value-type']).to eq 'string'
+    expect(cells0[0].at('p').inner_html).to eq '1'
 
-    cells0[1]['office:value-type'].should eq 'float'
-    cells0[1]['office:value'].should eq '2'
+    expect(cells0[1]['value-type']).to eq 'float'
+    expect(cells0[1]['value']).to eq '2'
 
-    cells1 = rows[1].search('table:table-cell')
+    cells1 = rows[1].search('table-cell')
 
-    cells1[0]['office:value-type'].should eq 'float'
-    cells1[0]['office:value'].should eq '4'
+    expect(cells1[0]['value-type']).to eq 'float'
+    expect(cells1[0]['value']).to eq '4'
 
-    cells2 = rows[2].search('table:table-cell')
+    cells2 = rows[2].search('table-cell')
 
-    cells2[0]['office:value-type'].should eq 'string'
-    cells2[0].at('text:p').innerHTML.should eq '7'
+    expect(cells2[0]['value-type']).to eq 'string'
+    expect(cells2[0].at('p').inner_html).to eq '7'
 
-    cells2[1]['office:value-type'].should eq 'float'
-    cells2[1]['office:value'].should eq '8'
+    expect(cells2[1]['value-type']).to eq 'float'
+    expect(cells2[1]['value']).to eq '8'
 
-    cells3 = rows[3].search('table:table-cell')
+    cells3 = rows[3].search('table-cell')
 
-    cells3[0]['office:value-type'].should eq 'float'
-    cells3[0]['office:value'].should eq '10'
+    expect(cells3[0]['value-type']).to eq 'float'
+    expect(cells3[0]['value']).to eq '10'
 
-    cells4 = rows[4].search('table:table-cell')
+    cells4 = rows[4].search('table-cell')
 
-    cells4[0]['office:value-type'].should eq 'float'
-    cells4[0]['office:value'].should eq '13'
+    expect(cells4[0]['value-type']).to eq 'float'
+    expect(cells4[0]['value']).to eq '13'
 
-    cells4[1]['office:value-type'].should eq 'string'
-    cells4[1].at('text:p').innerHTML.should eq '14'
+    expect(cells4[1]['value-type']).to eq 'string'
+    expect(cells4[1].at('p').inner_html).to eq '14'
 
-    cells5 = rows[5].search('table:table-cell')
+    cells5 = rows[5].search('table-cell')
 
-    cells5[0]['office:value-type'].should eq 'float'
-    cells5[0]['office:value'].should eq '16'
+    expect(cells5[0]['value-type']).to eq 'float'
+    expect(cells5[0]['value']).to eq '16'
   end
 
   it "should not instance exec inside block with parameter" do
@@ -114,9 +120,11 @@ describe RODF::Table do
       row {cell}
       row
     }
-    output.should have_tag('//table:table/*', count: 2)
-    output.should have_tag('//table:table-row')
-    output.should have_tag('//table:table-cell')
+    doc = parse_xml(output)
+    doc_xml = doc.to_xml
+    expect(doc_xml).to have_tag('table > *', count: 2)
+    expect(doc_xml).to have_tag('table-row')
+    expect(doc_xml).to have_tag('table-cell')
   end
 
   it "should have allow row styles" do
@@ -128,12 +136,12 @@ describe RODF::Table do
         cell
       end
     end
-    output.should include('table:table-row table:style-name="bold"')
-    output.should include('table:table-row table:style-name="underline"')
+    expect(output).to include('table:table-row table:style-name="bold"')
+    expect(output).to include('table:table-row table:style-name="underline"')
   end
 
   it "should allow arbitrary XML attributes" do
     table = RODF::Table.new('MyTable', attributes: {foobar: true})
-    table.xml.should include('<table:table table:name="MyTable" foobar="true">')
+    expect(table.xml).to include('<table:table table:name="MyTable" foobar="true">')
   end
 end

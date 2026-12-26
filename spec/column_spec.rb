@@ -3,25 +3,25 @@ require_relative 'spec_helper'
 describe RODF::Column do
   it "should accept parameterless blocks" do
     col = RODF::Column.new
-    col.xml.should include('<table:table-column/>')
+    expect(col.xml).to include('<table:table-column/>')
   end
 
   context "style" do
     it "should be stylable in the initialization" do
       col = RODF::Column.new(style: 'dark')
-      Hpricot(col.xml).at('table:table-column')['table:style-name'].should == 'dark'
+      expect(parse_xml(col.xml).at('table-column')['style-name']).to eq('dark')
     end
 
     it "should be a writable attribute" do
       column = RODF::Column.new
       column.style = 'dark'
-      Hpricot(column.xml).at('table:table-column')['table:style-name'].should == 'dark'
+      expect(parse_xml(column.xml).at('table-column')['style-name']).to eq('dark')
     end
   end
 
   it "should allow arbitrary XML attributes" do
     element = RODF::Column.new(attributes: {foobar: true})
-    element.xml.should include('<table:table-column foobar="true"/>')
+    expect(element.xml).to include('<table:table-column foobar="true"/>')
   end
 
 end

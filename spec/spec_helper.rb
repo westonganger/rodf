@@ -1,21 +1,21 @@
 require 'rodf'
+require 'nokogiri'
+require 'rspec-html-matchers'
 
-require 'rspec_hpricot_matchers'
-RspecHpricotMatchers::HaveTag.class_eval do
-  def failure_message_when_negated
-    negative_failure_message
+def parse_xml(xml)
+  wrapped = xml.lstrip.start_with?('<?xml') ? xml : "<root>#{xml}</root>"
+  doc = Nokogiri::XML(wrapped).tap(&:remove_namespaces!)
+  doc.traverse do |node|
+    next unless node.element?
+
+    node.name = node.name.sub(/\A[^:]+:/, '') if node.name.include?(':')
+    node.attribute_nodes.each do |attr|
+      attr.name = attr.name.sub(/\A[^:]+:/, '') if attr.name.include?(':')
+    end
   end
+  doc
 end
-include RspecHpricotMatchers
 
 RSpec.configure do |config|
-  config.mock_with :rspec do |c|
-    c.syntax = [:should, :expect]
-  end
-
-  config.expect_with :rspec do |c|
-    c.syntax = [:should, :expect]
-  end
-
-  config.deprecation_stream = File.open('.rspec_deprecation_log','wb')
+  config.include RSpecHtmlMatchers
 end

@@ -3,13 +3,13 @@ require_relative 'spec_helper'
 describe RODF::MasterPage do
   it "should have a name" do
     output = RODF::MasterPage.new('my-master-page').xml
-    output.should have_tag('//style:master-page')
+    doc = parse_xml(output)
+    expect(doc.to_xml).to have_tag('master-page')
 
-    Hpricot(output).at('style:master-page')['style:name'].should == 'my-master-page'
+    expect(doc.at('master-page')['name']).to eq('my-master-page')
   end
 
   it "should accept a layout reference" do
-    Hpricot(RODF::MasterPage.new('my-master-page', layout: 'A4').xml).
-      at('style:master-page')['style:page-layout-name'].should == 'A4'
+    expect(parse_xml(RODF::MasterPage.new('my-master-page', layout: 'A4').xml).at('master-page')['page-layout-name']).to eq('A4')
   end
 end
